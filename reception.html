@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0f766e">
+<title>پنل منشی کلینیک</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = { theme: { extend: { fontFamily: { sans: ['Vazirmatn', 'Tahoma', 'sans-serif'] } } } };
+</script>
+<style>
+  body { font-family: 'Vazirmatn', Tahoma, sans-serif; background: #f1f5f4; -webkit-tap-highlight-color: transparent; }
+  .num { font-variant-numeric: tabular-nums; }
+  .card { background: #fff; border-radius: 1rem; box-shadow: 0 1px 2px rgba(15,23,42,.05), 0 6px 20px -12px rgba(15,23,42,.15); }
+  .inp { width: 100%; border: 1px solid #cbd5e1; border-radius: .75rem; padding: .6rem .75rem; background: #fff; }
+  .inp:focus { border-color: #0f766e; outline: 2px solid rgba(15,118,110,.2); }
+  .btn { border-radius: .625rem; padding: .4rem .75rem; font-size: .8125rem; font-weight: 700; white-space: nowrap; transition: background .15s; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .btn-pri { background: #0f766e; color: #fff; } .btn-pri:hover:not(:disabled) { background: #115e59; }
+  .btn-ok { background: #d1fae5; color: #065f46; } .btn-ok:hover:not(:disabled) { background: #a7f3d0; }
+  .btn-warn { background: #ffe4e6; color: #9f1239; } .btn-warn:hover:not(:disabled) { background: #fecdd3; }
+  .btn-ghost { background: #f1f5f9; color: #334155; } .btn-ghost:hover:not(:disabled) { background: #e2e8f0; }
+  .spinner { width: 16px; height: 16px; border: 2px solid rgba(100,116,139,.35); border-top-color: #0f766e; border-radius: 50%; animation: spin .7s linear infinite; display: inline-block; }
+  @keyframes spin { to { transform: rotate(360deg) } }
+  @keyframes pop { from { transform: translateY(8px); opacity: 0 } to { transform: none; opacity: 1 } }
+  .pop { animation: pop .18s ease-out; }
+  button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid #0f766e; outline-offset: 2px; }
+  .chip { border: 1px solid #cbd5e1; background: #fff; border-radius: 999px; padding: .3rem .8rem; font-size: .8125rem; }
+  .chip.on { background: #0f766e; color: #fff; border-color: #0f766e; }
+  .tab { padding: .6rem 1rem; border-bottom: 2px solid transparent; font-weight: 700; color: #64748b; white-space: nowrap; }
+  .tab.on { color: #0f766e; border-color: #0f766e; }
+  .switch { width: 40px; height: 22px; border-radius: 999px; background: #cbd5e1; position: relative; transition: background .2s; flex-shrink: 0; }
+  .switch::after { content: ''; position: absolute; top: 3px; right: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .2s; }
+  .switch.on { background: #0f766e; } .switch.on::after { transform: translateX(-18px); }
+  @media (prefers-reduced-motion: reduce) { .pop, .spinner { animation: none; } }
+</style>
+</head>
+<body class="text-slate-800 min-h-screen">
+
+<!-- ======================= Lock screen ======================= -->
+<div id="lockScreen" class="hidden min-h-screen flex items-center justify-center p-4">
+  <form id="lockForm" class="card w-full max-w-sm p-6 text-center pop" autocomplete="off" novalidate>
+    <div class="w-14 h-14 mx-auto rounded-2xl bg-teal-700 text-white flex items-center justify-center text-2xl mb-3">🔒</div>
+    <h1 class="text-xl font-extrabold text-teal-900">پنل منشی</h1>
+    <p class="text-sm text-slate-500 mt-1 mb-4">برای ادامه رمز عبور را وارد کنید.</p>
+    <label for="pass" class="sr-only">رمز عبور</label>
+    <input id="pass" type="password" inputmode="numeric" autocomplete="off" dir="ltr" class="inp text-center text-lg tracking-[.5em]" placeholder="••••" maxlength="32">
+    <p id="lockErr" class="text-sm text-rose-600 mt-2 min-h-[1.25rem]" role="alert"></p>
+    <button id="lockBtn" class="btn btn-pri w-full !py-3 !text-base mt-1" type="submit">ورود</button>
+    <a href="index.html" class="inline-block mt-4 text-xs text-slate-500 hover:underline">بازگشت به صفحه اصلی</a>
+  </form>
+</div>
+
+<!-- ======================= App ======================= -->
+<div id="appShell" class="hidden">
+<header class="sticky top-0 z-30 bg-teal-700 text-white shadow">
+  <div class="max-w-6xl mx-auto px-4 h-14 flex items-center gap-3">
+    <span class="text-xl">🦷</span>
+    <h1 class="font-extrabold">پنل منشی</h1>
+    <span id="modeChip" class="text-[11px] rounded-full px-2 py-0.5 bg-white/15">…</span>
+    <div class="mr-auto flex items-center gap-2">
+      <button id="btnRefresh" class="btn bg-white/15 hover:bg-white/25 text-white" data-act="refresh" aria-label="بازخوانی">↻ <span class="hidden sm:inline">بازخوانی</span></button>
+      <button id="btnLock" class="btn bg-white text-teal-800 hover:bg-teal-50" data-act="lock">🔒 خروج / قفل</button>
+    </div>
+  </div>
+</header>
+
+<main class="max-w-6xl mx-auto px-4 py-5 space-y-4 pb-24">
+  <div id="banners" class="space-y-2"></div>
+
+  <section id="stats" class="grid grid-cols-2 md:grid-cols-4 gap-3" aria-label="آمار"></section>
+
+  <nav class="card px-2 flex overflow-x-auto" role="tablist" aria-label="بخش‌ها">
+    <button class="tab on" role="tab" data-act="tab" data-tab="appts">نوبت‌ها</button>
+    <button class="tab" role="tab" data-act="tab" data-tab="doctors">پزشکان</button>
+    <button class="tab" role="tab" data-act="tab" data-tab="services">خدمات</button>
+    <button class="tab" role="tab" data-act="tab" data-tab="holidays">تعطیلات</button>
+  </nav>
+
+  <!-- Appointments -->
+  <section id="tab-appts" class="space-y-3">
+    <div class="card p-4 space-y-3">
+      <div class="flex flex-wrap gap-2" id="dateChips">
+        <button class="chip" data-act="dchip" data-v="today">امروز</button>
+        <button class="chip" data-act="dchip" data-v="tomorrow">فردا</button>
+        <button class="chip on" data-act="dchip" data-v="upcoming">از امروز به بعد</button>
+        <button class="chip" data-act="dchip" data-v="all">همه</button>
+      </div>
+      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div>
+          <label class="text-xs text-slate-500 block mb-1" for="fDate">تاریخ مشخص (شمسی یا میلادی)</label>
+          <input id="fDate" class="inp num" dir="ltr" placeholder="1405/09/20  یا  2026-12-11" inputmode="numeric">
+          <p id="fDateErr" class="text-xs text-rose-600 mt-1 hidden">تاریخ معتبر نیست.</p>
+        </div>
+        <div>
+          <label class="text-xs text-slate-500 block mb-1" for="fDoctor">پزشک</label>
+          <select id="fDoctor" class="inp"><option value="">همه پزشکان</option></select>
+        </div>
+        <div>
+          <label class="text-xs text-slate-500 block mb-1" for="fStatus">وضعیت</label>
+          <select id="fStatus" class="inp">
+            <option value="">همه وضعیت‌ها</option>
+            <option value="booked">در انتظار (booked)</option>
+            <option value="confirmed">تاییدشده (confirmed)</option>
+            <option value="completed">انجام‌شده (completed)</option>
+            <option value="cancelled">لغوشده (cancelled)</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-xs text-slate-500 block mb-1" for="fSearch">جستجوی نام یا موبایل</label>
+          <input id="fSearch" class="inp" placeholder="مثلاً: رضایی یا 0912…" autocomplete="off">
+        </div>
+      </div>
+      <div class="flex items-center justify-between text-xs text-slate-500">
+        <span id="resultCount"></span>
+        <button class="underline" data-act="clearFilters">پاک‌کردن فیلترها</button>
+      </div>
+    </div>
+
+    <div class="hidden md:grid grid-cols-12 gap-3 px-4 text-xs text-slate-500">
+      <div class="col-span-2">تاریخ و ساعت</div><div class="col-span-3">بیمار</div><div class="col-span-2">پزشک / خدمت</div><div class="col-span-2">وضعیت</div><div class="col-span-3">عملیات</div>
+    </div>
+    <div id="apptList" class="space-y-2" aria-live="polite"></div>
+  </section>
+
+  <!-- Doctors -->
+  <section id="tab-doctors" class="hidden space-y-3">
+    <div class="flex items-center justify-between"><h2 class="font-bold">پزشکان</h2><button class="btn btn-pri" data-act="addDoctor">+ افزودن پزشک</button></div>
+    <div id="doctorList" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+  </section>
+
+  <!-- Services -->
+  <section id="tab-services" class="hidden space-y-3">
+    <div class="flex items-center justify-between"><h2 class="font-bold">خدمات</h2><button class="btn btn-pri" data-act="addService">+ افزودن خدمت</button></div>
+    <div id="serviceList" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+  </section>
+
+  <!-- Holidays -->
+  <section id="tab-holidays" class="hidden space-y-3">
+    <div class="card p-4">
+      <h2 class="font-bold mb-1">افزودن روز تعطیل</h2>
+      <p class="text-xs text-slate-500 mb-3">تاریخ را شمسی (۱۴۰۵/۰۹/۳۰) یا میلادی (2026-12-21) وارد کنید؛ در شیت به‌صورت میلادی ذخیره می‌شود. در این روزها رزرو آنلاین غیرفعال می‌شود.</p>
+      <form id="holidayForm" class="flex gap-2" novalidate>
+        <input id="holidayInput" class="inp num" dir="ltr" placeholder="1405/09/30" inputmode="numeric" aria-label="تاریخ تعطیلی">
+        <button class="btn btn-pri" type="submit">افزودن</button>
+      </form>
+      <p id="holidayErr" class="text-xs text-rose-600 mt-2 hidden"></p>
+    </div>
+    <div class="card p-4">
+      <h2 class="font-bold mb-3">تعطیلات ثبت‌شده</h2>
+      <ul id="holidayList" class="divide-y divide-slate-100 text-sm"></ul>
+      <p class="text-xs text-slate-500 mt-3" id="closedDaysNote"></p>
+    </div>
+  </section>
+</main>
+</div>
+
+<div id="modalRoot"></div>
+<div id="toastRoot" class="fixed bottom-4 inset-x-4 z-[70] max-w-md mx-auto space-y-2 pointer-events-none"></div>
+
+<script>
+/* ============================================================
+   تنظیمات
+   ============================================================ */
+// رمز ورود به صفحه. هشدار: این رمز داخل فایل HTML قابل مشاهده است و فقط یک قفل ظاهری است؛
+// امنیت واقعی باید در n8n انجام شود (فیلد passcode در همه درخواست‌ها ارسال می‌شود).
+//const RECEPTION_PASSCODE = "1405";
+
+// آدرس‌های Production وب‌هوک‌های n8n. تا خالی باشند، صفحه در حالت نمایشی (دمو) کار می‌کند.
+const GET_DATA_URL = "https://amirn8n1998.app.n8n.cloud/webhook/clinic-data";            // خواندن config/services/doctors و «همه» نوبت‌ها با اطلاعات بیمار
+const UPDATE_APPOINTMENT_URL = "https://amirn8n1998.app.n8n.cloud/webhook/update-appointment";  // POST: تغییر وضعیت / ویرایش / حذف نوبت
+const MANAGE_CLINIC_URL = "https://amirn8n1998.app.n8n.cloud/webhook/manage-clinic";       // POST (اختیاری): افزودن/ویرایش پزشک، خدمت و تنظیمات
+// روش خواندن داده: "GET" (passcode در query-string) یا "POST" (بدنه {action:"list", passcode})
+const DATA_METHOD = "GET";
+const FETCH_TIMEOUT_MS = 10000;
+const AUTO_REFRESH_MS = 90000;
+
+/* ------------------------------------------------------------
+   قرارداد وب‌هوک‌ها
+   GET_DATA_URL  → { config, services, doctors, appointments:[ {id, doctorId, doctorName, serviceId, serviceTitle,
+                     durationMinutes, jalaliDate, gregorianDate, startTime, endTime, customerName, customerPhone,
+                     status, createdAt} ] }
+                   (اگر فقط bookedAppointments بیاید، صفحه در «حالت محدود» بدون اطلاعات بیمار کار می‌کند.)
+   UPDATE_APPOINTMENT_URL ← { passcode, action:"setStatus", id, status }
+                          ← { passcode, action:"edit", id, fields:{customerName, customerPhone} }
+                          ← { passcode, action:"delete", id }
+                          → موفق: { ok:true }   خطا: { ok:false, error:"..." } یا کد 4xx/5xx
+   MANAGE_CLINIC_URL ← { passcode, entity:"doctor"|"service"|"config", op:"upsert", record }
+        doctor : { id, name, workingStart, workingEnd, serviceIds:[...], active }
+        service: { id, title, durationMinutes, active }
+        config : { key:"holidays", value:"2026-12-22,2027-03-21" }
+   ------------------------------------------------------------ */
+
+/* ============================================================
+   ابزارها (تاریخ شمسی/میلادی بدون کتابخانه)
+   ============================================================ */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad2 = n => String(n).padStart(2, '0');
+const toFa = s => String(s).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+const normDigits = s => String(s ?? '').replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+const JALALI_MONTHS = ['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
+const WEEKDAY_NAMES = ['یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه','جمعه','شنبه'];
+const WEEK_FA = ['شنبه','یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه','جمعه'];
+
+function g2j(gy, gm, gd) {
+  const gdm = [0,31,59,90,120,151,181,212,243,273,304,334];
+  const gy2 = gm > 2 ? gy + 1 : gy;
+  let days = 355666 + 365*gy + Math.floor((gy2+3)/4) - Math.floor((gy2+99)/100) + Math.floor((gy2+399)/400) + gd + gdm[gm-1];
+  let jy = -1595 + 33*Math.floor(days/12053); days %= 12053;
+  jy += 4*Math.floor(days/1461); days %= 1461;
+  if (days > 365) { jy += Math.floor((days-1)/365); days = (days-1) % 365; }
+  let jm, jd;
+  if (days < 186) { jm = 1 + Math.floor(days/31); jd = 1 + (days % 31); }
+  else { jm = 7 + Math.floor((days-186)/30); jd = 1 + ((days-186) % 30); }
+  return [jy, jm, jd];
+}
+function j2g(jy, jm, jd) {
+  jy += 1595;
+  let days = -355668 + 365*jy + Math.floor(jy/33)*8 + Math.floor(((jy%33)+3)/4) + jd + (jm < 7 ? (jm-1)*31 : (jm-7)*30 + 186);
+  let gy = 400*Math.floor(days/146097); days %= 146097;
+  if (days > 36524) { gy += 100*Math.floor(--days/36524); days %= 36524; if (days >= 365) days++; }
+  gy += 4*Math.floor(days/1461); days %= 1461;
+  if (days > 365) { gy += Math.floor((days-1)/365); days = (days-1) % 365; }
+  let gd = days + 1;
+  const leap = (gy%4===0 && gy%100!==0) || gy%400===0;
+  const sal = [0,31,leap?29:28,31,30,31,30,31,31,30,31,30,31];
+  let gm;
+  for (gm = 0; gm < 13; gm++) { if (gd <= sal[gm]) break; gd -= sal[gm]; }
+  return [gy, gm, gd];
+}
+const validYmd = s => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const [y, m, d] = s.split('-').map(Number); const dt = new Date(Date.UTC(y, m-1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m-1 && dt.getUTCDate() === d;
+};
+/** ورودی شمسی (1405/09/20) یا میلادی (2026-12-11) → YYYY-MM-DD میلادی، یا null */
+function parseAnyDate(text) {
+  const m = normDigits(text).trim().match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
+  if (!m) return null;
+  let [y, mo, d] = [+m[1], +m[2], +m[3]];
+  if (y < 1700) { if (mo < 1 || mo > 12 || d < 1 || d > 31 || (mo > 6 && d > 30)) return null; [y, mo, d] = j2g(y, mo, d); }
+  const ymd = `${y}-${pad2(mo)}-${pad2(d)}`;
+  return validYmd(ymd) ? ymd : null;
+}
+const addDays = (ymd, n) => { const [y,m,d] = ymd.split('-').map(Number); return new Date(Date.UTC(y, m-1, d+n)).toISOString().slice(0,10); };
+const weekdayOf = ymd => { const [y,m,d] = ymd.split('-').map(Number); return new Date(Date.UTC(y, m-1, d)).getUTCDay(); };
+const tehranToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tehran', year:'numeric', month:'2-digit', day:'2-digit' }).format(new Date());
+const fmtJalali = ymd => { if (!validYmd(ymd)) return esc(ymd || '—'); const [y,m,d] = ymd.split('-').map(Number); const [jy,jm,jd] = g2j(y,m,d); return `${toFa(jy)}/${toFa(pad2(jm))}/${toFa(pad2(jd))}`; };
+const fmtJalaliLong = ymd => { if (!validYmd(ymd)) return esc(ymd || '—'); const [y,m,d] = ymd.split('-').map(Number); const [,jm,jd] = g2j(y,m,d); return `${WEEKDAY_NAMES[weekdayOf(ymd)]} ${toFa(jd)} ${JALALI_MONTHS[jm-1]}`; };
+const normTime = v => { const m = normDigits(v).trim().match(/^(\d{1,2}):(\d{2})/); return m ? `${pad2(m[1])}:${m[2]}` : ''; };
+const toMin = t => { const [h, m] = t.split(':').map(Number); return h*60 + m; };
+
+/* ============================================================
+   State
+   ============================================================ */
+const STATUS = {
+  booked:    { label: 'در انتظار', cls: 'bg-amber-100 text-amber-800' },
+  confirmed: { label: 'تاییدشده',  cls: 'bg-emerald-100 text-emerald-800' },
+  completed: { label: 'انجام شد',  cls: 'bg-sky-100 text-sky-800' },
+  cancelled: { label: 'لغوشده',    cls: 'bg-rose-100 text-rose-700' }
+};
+const S = {
+  data: { config: {}, services: [], doctors: [], appointments: [] },
+  limited: false, demo: false, loadError: '',
+  tab: 'appts', busy: new Set(), loading: false,
+  f: { chip: 'upcoming', date: '', doctor: '', status: '', q: '' },
+  pass: ''
+};
+const demoOn = url => !url;
+const anyDemo = () => demoOn(GET_DATA_URL) || demoOn(UPDATE_APPOINTMENT_URL) || demoOn(MANAGE_CLINIC_URL);
+
+/* ============================================================
+   Demo data
+   ============================================================ */
+function buildDemo() {
+  const t = tehranToday();
+  const services = [
+    { id: 'srv_root_canal', title: 'عصب کشی', durationMinutes: 60, active: true },
+    { id: 'srv_surgery', title: 'جراحی', durationMinutes: 60, active: true },
+    { id: 'srv_filling', title: 'پرکردن', durationMinutes: 40, active: true },
+    { id: 'srv_orthodontics', title: 'ارتونسی', durationMinutes: 30, active: true }
+  ];
+  const all = services.map(s => s.id);
+  const doctors = [
+    { id: 'doc_jafari', name: 'دکتر جعفری', active: true, serviceIds: all, workingHours: { start: '08:00', end: '14:00' } },
+    { id: 'doc_mirbagheri', name: 'دکتر میرباقری', active: true, serviceIds: all, workingHours: { start: '08:00', end: '14:00' } },
+    { id: 'doc_rahmanzad', name: 'دکتر رحمان زاد', active: true, serviceIds: all, workingHours: { start: '16:00', end: '21:00' } },
+    { id: 'doc_mahbob', name: 'دکتر محبوب', active: true, serviceIds: all, workingHours: { start: '16:00', end: '21:00' } },
+    { id: 'doc_akhlaghi', name: 'دکتر اخلاقی', active: false, serviceIds: all, workingHours: { start: '16:00', end: '21:00' } }
+  ];
+  const mk = (i, dayOff, doc, srv, s, e, name, phone, status) => {
+    const d = doctors.find(x => x.id === doc), sv = services.find(x => x.id === srv), g = addDays(t, dayOff);
+    return { id: 'apt_demo_' + i, doctorId: doc, doctorName: d.name, serviceId: srv, serviceTitle: sv.title, durationMinutes: sv.durationMinutes,
+      gregorianDate: g, jalaliDate: '', startTime: s, endTime: e, customerName: name, customerPhone: phone, status, createdAt: new Date().toISOString() };
+  };
+  return {
+    config: { timezone: 'Asia/Tehran', closedDaysOfWeek: [5], slotStepMinutes: 15, daysAhead: 14, holidays: [addDays(t, 6)] },
+    services, doctors,
+    appointments: [
+      mk(1, 0, 'doc_jafari', 'srv_root_canal', '09:00', '10:00', 'علی رضایی', '09121234567', 'confirmed'),
+      mk(2, 0, 'doc_rahmanzad', 'srv_filling', '17:00', '17:40', 'مریم احمدی', '09351112233', 'booked'),
+      mk(3, 0, 'doc_mahbob', 'srv_orthodontics', '18:30', '19:00', 'سارا کریمی', '09123334455', 'confirmed'),
+      mk(4, 1, 'doc_jafari', 'srv_surgery', '10:15', '11:15', 'حسین موسوی', '09190001122', 'booked'),
+      mk(5, 1, 'doc_mirbagheri', 'srv_filling', '08:00', '08:40', 'نرگس محمدی', '09371239876', 'cancelled'),
+      mk(6, 2, 'doc_rahmanzad', 'srv_root_canal', '16:00', '17:00', 'رضا صادقی', '09128765432', 'confirmed'),
+      mk(7, -1, 'doc_jafari', 'srv_filling', '11:00', '11:40', 'زهرا حسینی', '09301234000', 'completed'),
+      mk(8, -3, 'doc_mirbagheri', 'srv_surgery', '09:30', '10:30', 'امیر نوری', '09211112222', 'completed')
+    ]
+  };
+}
+
+/* ============================================================
+   شبکه
+   ============================================================ */
+async function fetchJson(url, opts = {}) {
+  const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS);
+  try {
+    const res = await fetch(url, { ...opts, signal: ctrl.signal });
+    let body = null; try { body = await res.json(); } catch (_) {}
+    if (Array.isArray(body)) body = body[0];
+    if (res.status === 401 || res.status === 403) { const e = new Error('رمز توسط سرور پذیرفته نشد.'); e.auth = true; throw e; }
+    if (!res.ok) throw new Error((body && (body.error || body.message)) || `خطای سرور (${res.status})`);
+    return body ?? {};
+  } catch (e) {
+    if (e.name === 'AbortError') throw new Error('پاسخ سرور دیر رسید. دوباره تلاش کنید.');
+    if (e instanceof TypeError) throw new Error('اتصال به سرور برقرار نشد (شبکه یا CORS).');
+    throw e;
+  } finally { clearTimeout(t); }
+}
+async function postAction(url, payload) {
+  const body = await fetchJson(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ passcode: S.pass, ...payload }) });
+  if (body && body.ok === false) throw new Error(body.error || body.message || 'عملیات انجام نشد.');
+  return body;
+}
+
+function normalizeAppt(a) {
+  return {
+    id: String(a.id ?? ''), doctorId: String(a.doctorId ?? '').trim(), doctorName: String(a.doctorName ?? ''),
+    serviceId: String(a.serviceId ?? '').trim(), serviceTitle: String(a.serviceTitle ?? ''),
+    durationMinutes: Number(a.durationMinutes) || 0,
+    gregorianDate: normDigits(a.gregorianDate).trim(), startTime: normTime(a.startTime), endTime: normTime(a.endTime),
+    customerName: String(a.customerName ?? ''), customerPhone: normDigits(a.customerPhone).trim(),
+    status: String(a.status ?? 'confirmed').trim().toLowerCase(), createdAt: a.createdAt || ''
+  };
+}
+function normalizeData(j) {
+  const full = Array.isArray(j.appointments);
+  const list = (full ? j.appointments : (Array.isArray(j.bookedAppointments) ? j.bookedAppointments : [])).filter(a => a && a.id).map(normalizeAppt);
+  const cfg = Object.assign({ closedDaysOfWeek: [5], holidays: [] }, j.config || {});
+  if (!Array.isArray(cfg.holidays)) cfg.holidays = [];
+  if (!Array.isArray(cfg.closedDaysOfWeek)) cfg.closedDaysOfWeek = [5];
+  return { limited: !full, data: { config: cfg, services: Array.isArray(j.services) ? j.services : [], doctors: Array.isArray(j.doctors) ? j.doctors : [], appointments: list } };
+}
+
+async function loadData(silent) {
+  if (S.loading) return; S.loading = true;
+  if (!silent) { $('#btnRefresh').disabled = true; }
+  try {
+    if (demoOn(GET_DATA_URL)) {
+      if (!S.demoData) S.demoData = buildDemo();
+      S.data = S.demoData; S.limited = false; S.demo = true;
+    } else {
+      let j;
+      if (DATA_METHOD === 'POST') j = await fetchJson(GET_DATA_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'list', passcode: S.pass }) });
+      else j = await fetchJson(GET_DATA_URL + (GET_DATA_URL.includes('?') ? '&' : '?') + 'passcode=' + encodeURIComponent(S.pass), { headers: { Accept: 'application/json' } });
+      if (j && j.data && !j.services) j = j.data;
+      if (!j || !Array.isArray(j.services) || !Array.isArray(j.doctors)) throw new Error('ساختار پاسخ سرور معتبر نیست.');
+      const n = normalizeData(j); S.data = n.data; S.limited = n.limited; S.demo = false;
+    }
+    S.loadError = '';
+  } catch (e) {
+    if (e.auth) { lockApp('رمز توسط سرور پذیرفته نشد. دوباره وارد شوید.'); return; }
+    S.loadError = e.message;
+    if (!silent) toast(e.message, 'error');
+  } finally { S.loading = false; $('#btnRefresh').disabled = false; }
+  renderAll();
+}
+
+/* ============================================================
+   Toast / Modal
+   ============================================================ */
+function toast(msg, type = 'ok') {
+  const el = document.createElement('div');
+  el.className = `pop pointer-events-auto rounded-xl px-4 py-3 text-sm text-white shadow-lg ${type === 'error' ? 'bg-rose-600' : type === 'warn' ? 'bg-amber-600' : 'bg-emerald-700'}`;
+  el.setAttribute('role', type === 'error' ? 'alert' : 'status'); el.textContent = msg;
+  $('#toastRoot').appendChild(el); setTimeout(() => el.remove(), type === 'error' ? 5500 : 3200);
+}
+let modalResolve = null;
+function openModal(html, { onClose } = {}) {
+  $('#modalRoot').innerHTML = `
+    <div class="fixed inset-0 z-50 bg-slate-900/50 flex items-end sm:items-center justify-center p-0 sm:p-4" data-act="modalBackdrop">
+      <div class="card pop w-full sm:max-w-md max-h-[92vh] overflow-y-auto p-5 rounded-b-none sm:rounded-b-2xl" role="dialog" aria-modal="true">${html}</div>
+    </div>`;
+  S.modalOnClose = onClose || null;
+  const f = $('#modalRoot').querySelector('input,select,button[data-autofocus]'); if (f) setTimeout(() => f.focus(), 30);
+}
+function closeModal(result) {
+  $('#modalRoot').innerHTML = ''; const cb = S.modalOnClose; S.modalOnClose = null;
+  if (cb) cb(result);
+}
+function confirmBox(title, text, okLabel, danger = true) {
+  return new Promise(res => {
+    openModal(`<h3 class="font-bold text-lg mb-2">${esc(title)}</h3><p class="text-sm text-slate-600 leading-7 mb-5">${text}</p>
+      <div class="flex gap-2 justify-end"><button class="btn btn-ghost" data-act="modalCancel">انصراف</button>
+      <button class="btn ${danger ? 'btn-warn' : 'btn-pri'}" data-act="modalOk" data-autofocus>${esc(okLabel)}</button></div>`, { onClose: r => res(r === true) });
+  });
+}
+
+/* ============================================================
+   منطق نوبت‌ها
+   ============================================================ */
+const blocks = a => a.status === 'confirmed';
+function findOverlap(a, ignoreId) {
+  const s = toMin(a.startTime), e = toMin(a.endTime);
+  return S.data.appointments.find(x => x.id !== ignoreId && blocks(x) && x.doctorId === a.doctorId && x.gregorianDate === a.gregorianDate
+    && x.startTime && x.endTime && s < toMin(x.endTime) && e > toMin(x.startTime));
+}
+function filteredAppts() {
+  const t = tehranToday(), f = S.f; const q = normDigits(f.q).trim().toLowerCase();
+  let list = S.data.appointments.filter(a => {
+    if (f.date) { if (a.gregorianDate !== f.date) return false; }
+    else if (f.chip === 'today' && a.gregorianDate !== t) return false;
+    else if (f.chip === 'tomorrow' && a.gregorianDate !== addDays(t, 1)) return false;
+    else if (f.chip === 'upcoming' && a.gregorianDate < t) return false;
+    if (f.doctor && a.doctorId !== f.doctor) return false;
+    if (f.status && a.status !== f.status) return false;
+    if (q && !(a.customerName.toLowerCase().includes(q) || a.customerPhone.includes(q))) return false;
+    return true;
+  });
+  const past = f.chip === 'all' && !f.date;
+  list.sort((a, b) => (a.gregorianDate + a.startTime).localeCompare(b.gregorianDate + b.startTime));
+  if (past) list.reverse();
+  return list;
+}
+
+async function runAppt(id, payload, localApply, okMsg) {
+  if (S.busy.has(id)) return; S.busy.add(id); renderAppts();
+  try {
+    if (demoOn(UPDATE_APPOINTMENT_URL)) { await new Promise(r => setTimeout(r, 350)); toast(okMsg + ' (حالت نمایشی؛ به سرور ارسال نشد)', 'warn'); }
+    else { await postAction(UPDATE_APPOINTMENT_URL, payload); toast(okMsg); }
+    localApply();
+  } catch (e) {
+    if (e.auth) { lockApp('رمز توسط سرور پذیرفته نشد.'); return; }
+    toast(e.message, 'error');
+  } finally { S.busy.delete(id); renderAll(); }
+}
+
+async function setStatus(id, status) {
+  const a = S.data.appointments.find(x => x.id === id); if (!a) return;
+  if (status === 'cancelled') {
+    const ok = await confirmBox('لغو نوبت', `نوبت <b>${esc(a.customerName || 'این بیمار')}</b> در ${fmtJalaliLong(a.gregorianDate)} ساعت <span class="num">${toFa(a.startTime)}</span> لغو شود؟ ساعت برای رزرو آنلاین آزاد می‌شود.`, 'بله، لغو شود');
+    if (!ok) return;
+  }
+  if (status === 'confirmed' && a.status === 'cancelled') {
+    const c = findOverlap(a, a.id);
+    if (c) { toast(`امکان بازگردانی نیست: این بازه با نوبت «${c.customerName || c.id}» (${toFa(c.startTime)}–${toFa(c.endTime)}) هم‌پوشانی دارد.`, 'error'); return; }
+  }
+  runAppt(id, { action: 'setStatus', id, status }, () => { a.status = status; }, `وضعیت نوبت به «${STATUS[status].label}» تغییر کرد.`);
+}
+async function deleteAppt(id) {
+  const a = S.data.appointments.find(x => x.id === id); if (!a) return;
+  const ok = await confirmBox('حذف نوبت', `نوبت <b>${esc(a.customerName || a.id)}</b> برای همیشه حذف شود؟ این کار قابل بازگشت نیست. (برای نگه‌داشتن سابقه، به‌جای حذف «لغو» را بزنید.)`, 'حذف نهایی');
+  if (!ok) return;
+  runAppt(id, { action: 'delete', id }, () => { S.data.appointments = S.data.appointments.filter(x => x.id !== id); }, 'نوبت حذف شد.');
+}
+function editAppt(id) {
+  const a = S.data.appointments.find(x => x.id === id); if (!a) return;
+  openModal(`<h3 class="font-bold text-lg mb-1">ویرایش اطلاعات بیمار</h3>
+    <p class="text-xs text-slate-500 mb-4">برای تغییر تاریخ یا ساعت، نوبت را لغو و نوبت جدید ثبت کنید تا هم‌پوشانی کنترل شود.</p>
+    <form id="editForm" data-id="${esc(id)}" class="space-y-3" novalidate>
+      <div><label class="text-sm block mb-1" for="eName">نام و نام خانوادگی</label><input id="eName" class="inp" value="${esc(a.customerName)}"><p class="text-xs text-rose-600 mt-1 hidden" id="eNameErr">نام را کامل وارد کنید.</p></div>
+      <div><label class="text-sm block mb-1" for="ePhone">شماره موبایل</label><input id="ePhone" class="inp num" dir="ltr" inputmode="numeric" maxlength="11" value="${esc(a.customerPhone)}"><p class="text-xs text-rose-600 mt-1 hidden" id="ePhoneErr">شماره باید مثل 09123456789 باشد.</p></div>
+      <div class="flex gap-2 justify-end pt-2"><button type="button" class="btn btn-ghost" data-act="modalCancel">انصراف</button><button class="btn btn-pri" type="submit">ذخیره</button></div>
+    </form>`);
+}
+
+/* ============================================================
+   رندر
+   ============================================================ */
+function renderBanners() {
+  const b = [];
+  const demoUrls = [];
+  if (demoOn(GET_DATA_URL)) demoUrls.push('GET_DATA_URL'); if (demoOn(UPDATE_APPOINTMENT_URL)) demoUrls.push('UPDATE_APPOINTMENT_URL'); if (demoOn(MANAGE_CLINIC_URL)) demoUrls.push('MANAGE_CLINIC_URL');
+  if (demoUrls.length) b.push(`<div class="rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-sm p-3 leading-7"><b>حالت نمایشی:</b> آدرس وب‌هوک n8n برای <code dir="ltr" class="bg-amber-100 rounded px-1">${demoUrls.join('</code> و <code dir="ltr" class="bg-amber-100 rounded px-1">')}</code> تنظیم نشده است؛ تغییرات فقط در همین صفحه اعمال می‌شود و به Google Sheets نمی‌رسد.</div>`);
+  if (S.limited && !demoOn(GET_DATA_URL)) b.push(`<div class="rounded-xl bg-sky-50 border border-sky-200 text-sky-900 text-sm p-3 leading-7"><b>حالت محدود:</b> منبع داده فقط نوبت‌های تاییدشده را بدون نام و شماره بیمار برمی‌گرداند. برای مدیریت کامل، <code dir="ltr">GET_DATA_URL</code> باید به وب‌هوک اختصاصی منشی (با کلید <code dir="ltr">appointments</code>) اشاره کند.</div>`);
+  if (S.loadError) b.push(`<div class="rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm p-3" role="alert">آخرین بازخوانی ناموفق بود: ${esc(S.loadError)} <button class="underline mr-2" data-act="refresh">تلاش مجدد</button></div>`);
+  $('#banners').innerHTML = b.join('');
+  const chip = $('#modeChip'); chip.textContent = anyDemo() ? 'نمایشی' : 'متصل به n8n';
+  chip.className = 'text-[11px] rounded-full px-2 py-0.5 ' + (anyDemo() ? 'bg-amber-300 text-amber-900' : 'bg-emerald-300 text-emerald-900');
+}
+
+function renderStats() {
+  const t = tehranToday(), A = S.data.appointments;
+  const cards = [
+    ['کل نوبت‌ها', A.length, '📋', 'text-slate-800'],
+    ['نوبت‌های امروز', A.filter(a => a.gregorianDate === t && a.status !== 'cancelled').length, '📅', 'text-teal-700'],
+    ['در انتظار / تاییدشده', A.filter(a => (a.status === 'booked' || a.status === 'confirmed') && a.gregorianDate >= t).length, '⏳', 'text-emerald-700'],
+    ['لغوشده', A.filter(a => a.status === 'cancelled').length, '🚫', 'text-rose-600']
+  ];
+  $('#stats').innerHTML = cards.map(([l, n, i, c]) => `<div class="card p-4 flex items-center gap-3"><span class="text-2xl">${i}</span><div><div class="text-2xl font-extrabold num ${c}">${toFa(n)}</div><div class="text-xs text-slate-500">${l}</div></div></div>`).join('');
+}
+
+function apptActions(a) {
+  const busy = S.busy.has(a.id), d = busy ? 'disabled' : '';
+  const b = [];
+  if (a.status === 'booked') b.push(`<button class="btn btn-ok" ${d} data-act="status" data-id="${esc(a.id)}" data-s="confirmed">تایید</button>`);
+  if (a.status === 'booked' || a.status === 'confirmed') {
+    if (a.status === 'confirmed') b.push(`<button class="btn btn-ok" ${d} data-act="status" data-id="${esc(a.id)}" data-s="completed">انجام شد</button>`);
+    b.push(`<button class="btn btn-warn" ${d} data-act="status" data-id="${esc(a.id)}" data-s="cancelled">لغو نوبت</button>`);
+  }
+  if (a.status === 'cancelled') b.push(`<button class="btn btn-ghost" ${d} data-act="status" data-id="${esc(a.id)}" data-s="confirmed">بازگردانی</button>`);
+  if (a.status === 'completed') b.push(`<button class="btn btn-ghost" ${d} data-act="status" data-id="${esc(a.id)}" data-s="confirmed">بازگشت به تاییدشده</button>`);
+  b.push(`<button class="btn btn-ghost" ${d} data-act="edit" data-id="${esc(a.id)}" aria-label="ویرایش">✎</button>`);
+  b.push(`<button class="btn btn-ghost" ${d} data-act="del" data-id="${esc(a.id)}" aria-label="حذف">🗑</button>`);
+  return (busy ? '<span class="spinner ml-2 align-middle"></span> ' : '') + b.join(' ');
+}
+
+function renderAppts() {
+  const list = filteredAppts();
+  $('#resultCount').textContent = `${toFa(list.length)} نوبت از ${toFa(S.data.appointments.length)} نوبت`;
+  if (!list.length) { $('#apptList').innerHTML = `<div class="card p-8 text-center text-slate-500">نوبتی با این فیلترها پیدا نشد.</div>`; return; }
+  const t = tehranToday();
+  $('#apptList').innerHTML = list.map(a => {
+    const st = STATUS[a.status] || { label: a.status || '—', cls: 'bg-slate-100 text-slate-700' };
+    const isToday = a.gregorianDate === t;
+    const phone = a.customerPhone ? `<a class="text-teal-700 num hover:underline" dir="ltr" href="tel:${esc(a.customerPhone)}">${toFa(esc(a.customerPhone))}</a>` : '<span class="text-slate-400">—</span>';
+    return `
+    <article class="card p-4 md:grid md:grid-cols-12 md:gap-3 md:items-center space-y-2 md:space-y-0 ${a.status === 'cancelled' ? 'opacity-70' : ''}">
+      <div class="md:col-span-2">
+        <div class="font-bold">${fmtJalaliLong(a.gregorianDate)} ${isToday ? '<span class="text-[10px] bg-teal-100 text-teal-800 rounded-full px-1.5 py-0.5 align-middle">امروز</span>' : ''}</div>
+        <div class="text-xs text-slate-500 num"><span dir="ltr" class="inline-block">${toFa(a.startTime)} – ${toFa(a.endTime)}</span> · ${fmtJalali(a.gregorianDate)}</div>
+      </div>
+      <div class="md:col-span-3"><div class="font-medium">${esc(a.customerName) || '<span class="text-slate-400">— (بدون نام)</span>'}</div><div class="text-sm">${phone}</div></div>
+      <div class="md:col-span-2 text-sm"><div>${esc(a.doctorName || a.doctorId)}</div><div class="text-xs text-slate-500">${esc(a.serviceTitle || a.serviceId)}${a.durationMinutes ? ` · ${toFa(a.durationMinutes)} دقیقه` : ''}</div></div>
+      <div class="md:col-span-2"><span class="text-xs font-bold rounded-full px-2.5 py-1 ${st.cls}">${esc(st.label)}</span></div>
+      <div class="md:col-span-3 flex flex-wrap gap-1.5 items-center">${apptActions(a)}</div>
+    </article>`;
+  }).join('');
+}
+
+function renderDoctorFilter() {
+  const sel = $('#fDoctor'), cur = S.f.doctor;
+  sel.innerHTML = '<option value="">همه پزشکان</option>' + S.data.doctors.map(d => `<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('');
+  sel.value = S.data.doctors.some(d => d.id === cur) ? cur : '';
+}
+
+function switchHtml(on, act, id) { return `<button class="switch ${on ? 'on' : ''}" role="switch" aria-checked="${on}" data-act="${act}" data-id="${esc(id)}" aria-label="فعال/غیرفعال"></button>`; }
+function renderDoctors() {
+  const svcById = Object.fromEntries(S.data.services.map(s => [s.id, s]));
+  $('#doctorList').innerHTML = S.data.doctors.length ? S.data.doctors.map(d => {
+    const on = d.active !== false, wh = d.workingHours || {};
+    return `<article class="card p-4 ${on ? '' : 'opacity-70'}">
+      <div class="flex items-start justify-between gap-2">
+        <div><h3 class="font-bold">${esc(d.name)}</h3><div class="text-xs text-slate-500 num mt-0.5">شیفت: <span dir="ltr" class="inline-block">${toFa(esc(wh.start || '—'))} – ${toFa(esc(wh.end || '—'))}</span></div></div>
+        <div class="flex items-center gap-2"><span class="text-xs ${on ? 'text-emerald-700' : 'text-slate-400'}">${on ? 'فعال' : 'غیرفعال'}</span>${switchHtml(on, 'toggleDoctor', d.id)}</div>
+      </div>
+      <div class="flex flex-wrap gap-1 mt-3 min-h-[1.5rem]">${(d.serviceIds || []).map(id => svcById[id] ? `<span class="text-xs bg-slate-100 rounded-full px-2 py-0.5">${esc(svcById[id].title)}</span>` : '').join('') || '<span class="text-xs text-slate-400">بدون خدمت</span>'}</div>
+      <button class="btn btn-ghost mt-3" data-act="editDoctor" data-id="${esc(d.id)}">ویرایش</button></article>`;
+  }).join('') : '<p class="text-slate-500">پزشکی ثبت نشده است.</p>';
+}
+function renderServices() {
+  $('#serviceList').innerHTML = S.data.services.length ? S.data.services.map(s => {
+    const on = s.active !== false;
+    return `<article class="card p-4 ${on ? '' : 'opacity-70'}">
+      <div class="flex items-start justify-between gap-2">
+        <div><h3 class="font-bold">${esc(s.title)}</h3><div class="text-xs text-slate-500 mt-0.5">⏱ <span class="num">${toFa(s.durationMinutes)}</span> دقیقه</div></div>
+        <div class="flex items-center gap-2"><span class="text-xs ${on ? 'text-emerald-700' : 'text-slate-400'}">${on ? 'فعال' : 'غیرفعال'}</span>${switchHtml(on, 'toggleService', s.id)}</div>
+      </div>
+      <button class="btn btn-ghost mt-3" data-act="editService" data-id="${esc(s.id)}">ویرایش</button></article>`;
+  }).join('') : '<p class="text-slate-500">خدمتی ثبت نشده است.</p>';
+}
+function renderHolidays() {
+  const hs = [...S.data.config.holidays].filter(validYmd).sort(), t = tehranToday();
+  $('#holidayList').innerHTML = hs.length ? hs.map(h => `<li class="flex items-center justify-between py-2.5 ${h < t ? 'text-slate-400' : ''}">
+      <span>${fmtJalaliLong(h)} <span class="text-xs text-slate-400 num">(${fmtJalali(h)} · ${h})</span></span>
+      <button class="btn btn-warn" data-act="delHoliday" data-d="${h}">حذف</button></li>`).join('') : '<li class="py-4 text-slate-500">تعطیلی ثبت نشده است.</li>';
+  const closed = (S.data.config.closedDaysOfWeek || []).map(Number);
+  $('#closedDaysNote').textContent = closed.length ? 'روزهای تعطیل هفتگی: ' + closed.map(n => WEEKDAY_NAMES[n]).join('، ') + ' (از شیت Config خوانده می‌شود).' : '';
+}
+function renderAll() { renderBanners(); renderStats(); renderDoctorFilter(); renderAppts(); renderDoctors(); renderServices(); renderHolidays(); }
+
+/* ============================================================
+   مدیریت کلینیک
+   ============================================================ */
+async function manage(entity, record, okMsg, localApply) {
+  try {
+    if (demoOn(MANAGE_CLINIC_URL)) { await new Promise(r => setTimeout(r, 300)); toast(okMsg + ' (حالت نمایشی؛ به سرور ارسال نشد)', 'warn'); }
+    else { await postAction(MANAGE_CLINIC_URL, { entity, op: 'upsert', record }); toast(okMsg); }
+    localApply(); renderAll(); return true;
+  } catch (e) {
+    if (e.auth) { lockApp('رمز توسط سرور پذیرفته نشد.'); return false; }
+    toast(e.message, 'error'); return false;
+  }
+}
+const newId = p => p + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+const docRecord = d => ({ id: d.id, name: d.name, workingStart: d.workingHours.start, workingEnd: d.workingHours.end, serviceIds: d.serviceIds || [], active: d.active !== false });
+const svcRecord = s => ({ id: s.id, title: s.title, durationMinutes: s.durationMinutes, active: s.active !== false });
+
+async function toggleDoctor(id) {
+  const d = S.data.doctors.find(x => x.id === id); if (!d) return; const next = d.active === false;
+  const rec = { ...docRecord(d), active: next };
+  await manage('doctor', rec, next ? 'پزشک فعال شد.' : 'پزشک غیرفعال شد.', () => { d.active = next; });
+}
+async function toggleService(id) {
+  const s = S.data.services.find(x => x.id === id); if (!s) return; const next = s.active === false;
+  await manage('service', { ...svcRecord(s), active: next }, next ? 'خدمت فعال شد.' : 'خدمت غیرفعال شد.', () => { s.active = next; });
+}
+function doctorForm(id) {
+  const d = id ? S.data.doctors.find(x => x.id === id) : { name: '', active: true, serviceIds: [], workingHours: { start: '08:00', end: '14:00' } };
+  openModal(`<h3 class="font-bold text-lg mb-4">${id ? 'ویرایش پزشک' : 'افزودن پزشک'}</h3>
+    <form id="doctorForm" data-id="${esc(id || '')}" class="space-y-3" novalidate>
+      <div><label class="text-sm block mb-1" for="dName">نام پزشک</label><input id="dName" class="inp" value="${esc(d.name)}" placeholder="دکتر …"></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="text-sm block mb-1" for="dStart">شروع شیفت</label><input id="dStart" type="time" class="inp num" dir="ltr" value="${esc(d.workingHours.start)}"></div>
+        <div><label class="text-sm block mb-1" for="dEnd">پایان شیفت</label><input id="dEnd" type="time" class="inp num" dir="ltr" value="${esc(d.workingHours.end)}"></div>
+      </div>
+      <fieldset><legend class="text-sm mb-1">خدمات قابل ارائه</legend><div class="grid grid-cols-2 gap-1.5">
+        ${S.data.services.map(s => `<label class="flex items-center gap-2 text-sm bg-slate-50 rounded-lg px-2.5 py-2"><input type="checkbox" name="dSvc" value="${esc(s.id)}" ${(d.serviceIds || []).includes(s.id) ? 'checked' : ''}> ${esc(s.title)}</label>`).join('')}
+      </div></fieldset>
+      <label class="flex items-center gap-2 text-sm"><input type="checkbox" id="dActive" ${d.active !== false ? 'checked' : ''}> فعال</label>
+      <p id="formErr" class="text-sm text-rose-600 hidden" role="alert"></p>
+      <div class="flex gap-2 justify-end pt-2"><button type="button" class="btn btn-ghost" data-act="modalCancel">انصراف</button><button class="btn btn-pri" type="submit">ذخیره</button></div>
+    </form>`);
+}
+function serviceForm(id) {
+  const s = id ? S.data.services.find(x => x.id === id) : { title: '', durationMinutes: 30, active: true };
+  openModal(`<h3 class="font-bold text-lg mb-4">${id ? 'ویرایش خدمت' : 'افزودن خدمت'}</h3>
+    <form id="serviceForm" data-id="${esc(id || '')}" class="space-y-3" novalidate>
+      <div><label class="text-sm block mb-1" for="sTitle">عنوان خدمت</label><input id="sTitle" class="inp" value="${esc(s.title)}"></div>
+      <div><label class="text-sm block mb-1" for="sDur">مدت (دقیقه)</label><input id="sDur" type="number" min="5" max="480" step="5" class="inp num" dir="ltr" value="${esc(s.durationMinutes)}"></div>
+      <label class="flex items-center gap-2 text-sm"><input type="checkbox" id="sActive" ${s.active !== false ? 'checked' : ''}> فعال</label>
+      <p id="formErr" class="text-sm text-rose-600 hidden" role="alert"></p>
+      <div class="flex gap-2 justify-end pt-2"><button type="button" class="btn btn-ghost" data-act="modalCancel">انصراف</button><button class="btn btn-pri" type="submit">ذخیره</button></div>
+    </form>`);
+}
+const formErr = m => { const e = $('#formErr'); e.textContent = m; e.classList.remove('hidden'); };
+
+async function saveHolidays(list, okMsg) {
+  const sorted = [...new Set(list)].sort();
+  await manage('config', { key: 'holidays', value: sorted.join(',') }, okMsg, () => { S.data.config.holidays = sorted; });
+}
+
+/* ============================================================
+   رویدادها
+   ============================================================ */
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const act = el.dataset.act, id = el.dataset.id;
+  switch (act) {
+    case 'modalBackdrop': if (e.target === el) closeModal(false); break;
+    case 'modalCancel': closeModal(false); break;
+    case 'modalOk': closeModal(true); break;
+    case 'refresh': loadData(false); break;
+    case 'lock': lockApp(''); break;
+    case 'tab':
+      S.tab = el.dataset.tab;
+      document.querySelectorAll('.tab').forEach(t => { const on = t.dataset.tab === S.tab; t.classList.toggle('on', on); t.setAttribute('aria-selected', on); });
+      ['appts','doctors','services','holidays'].forEach(t => $('#tab-' + t).classList.toggle('hidden', t !== S.tab)); break;
+    case 'dchip':
+      S.f.chip = el.dataset.v; S.f.date = ''; $('#fDate').value = ''; $('#fDateErr').classList.add('hidden'); syncChips(); renderAppts(); break;
+    case 'clearFilters':
+      S.f = { chip: 'upcoming', date: '', doctor: '', status: '', q: '' };
+      $('#fDate').value = ''; $('#fDoctor').value = ''; $('#fStatus').value = ''; $('#fSearch').value = ''; $('#fDateErr').classList.add('hidden'); syncChips(); renderAppts(); break;
+    case 'status': setStatus(id, el.dataset.s); break;
+    case 'edit': editAppt(id); break;
+    case 'del': deleteAppt(id); break;
+    case 'addDoctor': doctorForm(null); break;
+    case 'editDoctor': doctorForm(id); break;
+    case 'toggleDoctor': toggleDoctor(id); break;
+    case 'addService': serviceForm(null); break;
+    case 'editService': serviceForm(id); break;
+    case 'toggleService': toggleService(id); break;
+    case 'delHoliday': (async () => {
+      const d = el.dataset.d;
+      if (await confirmBox('حذف تعطیلی', `تعطیلی ${fmtJalaliLong(d)} حذف شود؟`, 'حذف')) saveHolidays(S.data.config.holidays.filter(x => x !== d), 'تعطیلی حذف شد.');
+    })(); break;
+  }
+});
+function syncChips() {
+  document.querySelectorAll('#dateChips .chip').forEach(c => c.classList.toggle('on', !S.f.date && c.dataset.v === S.f.chip));
+}
+$('#fDate').addEventListener('input', e => {
+  const v = e.target.value.trim(), err = $('#fDateErr');
+  if (!v) { S.f.date = ''; err.classList.add('hidden'); syncChips(); renderAppts(); return; }
+  const ymd = parseAnyDate(v);
+  if (ymd) { S.f.date = ymd; err.classList.add('hidden'); syncChips(); renderAppts(); }
+  else if (/\d{4}[-/.]\d{1,2}[-/.]\d{1,2}$/.test(normDigits(v))) err.classList.remove('hidden'); else err.classList.add('hidden');
+});
+$('#fDoctor').addEventListener('change', e => { S.f.doctor = e.target.value; renderAppts(); });
+$('#fStatus').addEventListener('change', e => { S.f.status = e.target.value; renderAppts(); });
+$('#fSearch').addEventListener('input', e => { S.f.q = e.target.value; renderAppts(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#modalRoot').firstChild) closeModal(false); });
+
+document.addEventListener('submit', async e => {
+  const f = e.target; e.preventDefault();
+  if (f.id === 'editForm') {
+    const id = f.dataset.id, name = $('#eName').value.trim().replace(/\s+/g, ' '), phone = normDigits($('#ePhone').value).replace(/[\s-]/g, '');
+    const okN = name.length >= 3, okP = /^09\d{9}$/.test(phone);
+    $('#eNameErr').classList.toggle('hidden', okN); $('#ePhoneErr').classList.toggle('hidden', okP);
+    if (!okN || !okP) return;
+    closeModal(false); const a = S.data.appointments.find(x => x.id === id);
+    runAppt(id, { action: 'edit', id, fields: { customerName: name, customerPhone: phone } }, () => { a.customerName = name; a.customerPhone = phone; }, 'اطلاعات بیمار ذخیره شد.');
+  } else if (f.id === 'doctorForm') {
+    const name = $('#dName').value.trim(), start = $('#dStart').value, end = $('#dEnd').value, id = f.dataset.id;
+    const svcs = [...f.querySelectorAll('input[name=dSvc]:checked')].map(i => i.value);
+    if (name.length < 3) return formErr('نام پزشک را وارد کنید.');
+    if (!start || !end || toMin(end) <= toMin(start)) return formErr('ساعت پایان شیفت باید بعد از شروع باشد.');
+    if (!svcs.length) return formErr('حداقل یک خدمت انتخاب کنید.');
+    const rec = { id: id || newId('doc'), name, workingStart: start, workingEnd: end, serviceIds: svcs, active: $('#dActive').checked };
+    const ok = await manage('doctor', rec, id ? 'پزشک ذخیره شد.' : 'پزشک افزوده شد.', () => {
+      const obj = { id: rec.id, name, active: rec.active, serviceIds: svcs, workingHours: { start, end } };
+      const i = S.data.doctors.findIndex(x => x.id === rec.id); if (i >= 0) S.data.doctors[i] = obj; else S.data.doctors.push(obj);
+    });
+    if (ok) closeModal(false);
+  } else if (f.id === 'serviceForm') {
+    const title = $('#sTitle').value.trim(), dur = parseInt(normDigits($('#sDur').value), 10), id = f.dataset.id;
+    if (title.length < 2) return formErr('عنوان خدمت را وارد کنید.');
+    if (!Number.isFinite(dur) || dur < 5 || dur > 480) return formErr('مدت خدمت باید بین ۵ تا ۴۸۰ دقیقه باشد.');
+    const rec = { id: id || newId('srv'), title, durationMinutes: dur, active: $('#sActive').checked };
+    const ok = await manage('service', rec, id ? 'خدمت ذخیره شد.' : 'خدمت افزوده شد.', () => {
+      const i = S.data.services.findIndex(x => x.id === rec.id); if (i >= 0) S.data.services[i] = rec; else S.data.services.push(rec);
+    });
+    if (ok) closeModal(false);
+  } else if (f.id === 'holidayForm') {
+    const err = $('#holidayErr'), ymd = parseAnyDate($('#holidayInput').value);
+    if (!ymd) { err.textContent = 'تاریخ معتبر نیست.'; err.classList.remove('hidden'); return; }
+    if (S.data.config.holidays.includes(ymd)) { err.textContent = 'این روز قبلاً ثبت شده است.'; err.classList.remove('hidden'); return; }
+    err.classList.add('hidden'); $('#holidayInput').value = '';
+    saveHolidays([...S.data.config.holidays, ymd], `تعطیلی ${fmtJalaliLong(ymd).replace(/<[^>]*>/g, '')} ثبت شد.`);
+  } else if (f.id === 'lockForm') {
+    tryUnlock();
+  }
+});
+
+/* ============================================================
+   قفل صفحه (بدون رمز در HTML و بدون تغییر در n8n)
+   ============================================================ */
+let failCount = 0, lockedUntil = 0, refreshTimer = null;
+const store = {
+  get() { try { return sessionStorage.getItem('reception_pass'); } catch (_) { return S.memPass || null; } },
+  set(v) { try { sessionStorage.setItem('reception_pass', v); } catch (_) { S.memPass = v; } },
+  clear() { try { sessionStorage.removeItem('reception_pass'); } catch (_) {} S.memPass = null; }
+};
+function showLock(msg) {
+  $('#appShell').classList.add('hidden'); $('#lockScreen').classList.remove('hidden');
+  $('#lockErr').textContent = msg || ''; $('#pass').value = ''; setTimeout(() => $('#pass').focus(), 30);
+}
+function lockApp(msg) {
+  store.clear(); S.pass = ''; clearInterval(refreshTimer); closeModal(false); showLock(msg);
+}
+async function verifyWithServer(pass) {
+  if (demoOn(MANAGE_CLINIC_URL)) return true;
+  const res = await fetchJson(MANAGE_CLINIC_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      passcode: pass,
+      entity: 'config',
+      action: 'upsert',
+      payload: { key: 'auth_check', value: '1' }
+    })
+  });
+  return !(res && res.ok === false);
+}
+async function tryUnlock() {
+  const now = Date.now();
+  if (now < lockedUntil) {
+    $('#lockErr').textContent = `چند بار اشتباه وارد شد. ${toFa(Math.ceil((lockedUntil - now) / 1000))} ثانیه صبر کنید.`;
+    return;
+  }
+  const v = normDigits($('#pass').value).trim();
+  if (!v) {
+    $('#lockErr').textContent = 'لطفاً رمز عبور را وارد کنید.';
+    $('#pass').focus();
+    return;
+  }
+  const btn = $('#lockBtn');
+  const oldLabel = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = 'در حال بررسی…'; }
+  $('#lockErr').textContent = '';
+
+  try {
+    const ok = await verifyWithServer(v);
+    if (!ok) throw new Error('رمز عبور اشتباه است.');
+    failCount = 0;
+    store.set(v);
+    enterApp(v);
+  } catch (e) {
+    failCount++;
+    $('#pass').value = '';
+    if (failCount >= 5) {
+      lockedUntil = now + 30000;
+      failCount = 0;
+      $('#lockErr').textContent = 'تلاش‌های ناموفق زیاد بود. ۳۰ ثانیه صبر کنید.';
+    } else {
+      $('#lockErr').textContent = e.message || 'رمز عبور اشتباه است.';
+    }
+    $('#pass').focus();
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = oldLabel; }
+  }
+}
+function enterApp(pass) {
+  S.pass = pass; $('#lockScreen').classList.add('hidden'); $('#appShell').classList.remove('hidden');
+  renderAll(); loadData(false);
+  clearInterval(refreshTimer);
+  refreshTimer = setInterval(() => { if (!$('#modalRoot').firstChild && !S.busy.size && !document.hidden && !demoOn(GET_DATA_URL)) loadData(true); }, AUTO_REFRESH_MS);
+}
+(async function init() {
+  const saved = store.get();
+  if (!saved) { showLock(''); return; }
+  try {
+    const ok = await verifyWithServer(saved);
+    if (ok) enterApp(saved);
+    else lockApp('رمز عبور تغییر کرده است؛ دوباره وارد شوید.');
+  } catch (_) {
+    showLock('');
+  }
+})();
+</script>
+</body>
+</html>
